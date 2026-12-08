@@ -1,0 +1,6 @@
+@SprayArchive.Api_HostAddress = http://localhost:5242
+
+GET {{SprayArchive.Api_HostAddress}}/api/health
+Accept: application/json
+
+###
