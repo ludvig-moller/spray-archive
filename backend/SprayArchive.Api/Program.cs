@@ -1,4 +1,6 @@
 
+using SprayArchive.Api.Data;
+
 namespace SprayArchive.Api;
 
 public class Program
@@ -7,9 +9,10 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
+        builder.Services.AddDbContext<AppDbContext>();
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
-        builder.Services.AddHealthChecks();
+        builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
         var app = builder.Build();
 
