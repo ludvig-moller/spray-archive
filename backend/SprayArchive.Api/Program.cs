@@ -1,4 +1,4 @@
-
+using Microsoft.AspNetCore.HttpOverrides;
 using SprayArchive.Api.Data;
 
 namespace SprayArchive.Api;
@@ -14,7 +14,16 @@ public class Program
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
+        builder.Services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownIPNetworks.Clear();
+            options.KnownProxies.Clear();
+        });
+
         var app = builder.Build();
+
+        app.UseForwardedHeaders();
 
         if (app.Environment.IsDevelopment())
         {
