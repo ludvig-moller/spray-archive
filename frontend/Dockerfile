@@ -11,6 +11,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 FROM node:24-alpine AS runtime
+LABEL org.opencontainers.image.source=https://github.com/ludvig-moller/spray-archive
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
