@@ -38,7 +38,7 @@ public class AppDbContext(IConfiguration configuration) : DbContext
         {
             graffiti.Property(g => g.ImageUrl).HasMaxLength(500);
             graffiti.Property(g => g.Tag).HasMaxLength(20);
-            graffiti.Property(g => g.Location).HasColumnType("geography (point, 4326)");
+            graffiti.Property(g => g.Location).HasColumnType("geometry (point, 4326)");
             graffiti.Property(g => g.CreatedAt).HasDefaultValueSql("now()");
 
             graffiti.HasIndex(g => g.Location).HasMethod("gist");

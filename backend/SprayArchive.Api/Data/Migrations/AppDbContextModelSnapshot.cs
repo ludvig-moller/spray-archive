@@ -88,7 +88,7 @@ namespace SprayArchive.Api.Data.Migrations
 
                     b.Property<Point>("Location")
                         .IsRequired()
-                        .HasColumnType("geography (point, 4326)")
+                        .HasColumnType("geometry (point, 4326)")
                         .HasColumnName("location");
 
                     b.Property<DateOnly?>("PhotographedAt")

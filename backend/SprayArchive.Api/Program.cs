@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using SprayArchive.Api.Data;
+using SprayArchive.Api.Services;
 
 namespace SprayArchive.Api;
 
@@ -11,6 +12,9 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
 
         builder.Services.AddDbContext<AppDbContext>();
+
+        builder.Services.AddScoped<IGraffitiService, GraffitiService>();
+
         builder.Services.AddControllers();
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
