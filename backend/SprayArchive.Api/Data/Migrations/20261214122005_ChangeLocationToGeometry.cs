@@ -3,23 +3,22 @@ using NetTopologySuite.Geometries;
 
 #nullable disable
 
-namespace SprayArchive.Api.Data.Migrations
+namespace SprayArchive.Api.Data.Migrations;
+
+/// <inheritdoc />
+public partial class ChangeLocationToGeometry : Migration
 {
     /// <inheritdoc />
-    public partial class ChangeLocationToGeometry : Migration
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.Sql(
-                "ALTER TABLE graffiti ALTER COLUMN location TYPE geometry(Point, 4326) USING location::geometry;");
-        }
+        migrationBuilder.Sql(
+            "ALTER TABLE graffiti ALTER COLUMN location TYPE geometry(Point, 4326) USING location::geometry;");
+    }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.Sql(
-                "ALTER TABLE graffiti ALTER COLUMN location TYPE geography(Point, 4326) USING location::geography;");
-        }
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql(
+            "ALTER TABLE graffiti ALTER COLUMN location TYPE geography(Point, 4326) USING location::geography;");
     }
 }
