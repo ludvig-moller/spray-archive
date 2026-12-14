@@ -1,0 +1,73 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  IMAGE_TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    name: Publish images
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.IMAGE_TAG }}
+      - run: cp .env.example .env
+      - name: Build images
+        run: docker compose -f docker-compose.yaml build backend frontend
+      - name: Log in to ghcr.io
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Push images
+        run: |
+          docker compose -f docker-compose.yaml push backend frontend
+          IMAGE_TAG=latest docker compose -f docker-compose.yaml build backend frontend
+          IMAGE_TAG=latest docker compose -f docker-compose.yaml push backend frontend
+
+  deploy:
+    name: Deploy
+    needs: publish
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "${{ secrets.VPS_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Deploy on the VPS
+        run: |
+          ssh ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }} "
+            cd ~/spray-archive &&
+            git fetch origin main &&
+            git reset --hard $IMAGE_TAG &&
+            export IMAGE_TAG=$IMAGE_TAG &&
+            docker compose pull backend frontend &&
+            docker compose up -d --no-build --remove-orphans &&
+            docker compose restart nginx &&
+            docker image prune -af
+          "
+
+      - name: Check that the site works
+        run: curl --fail --retry 10 --retry-delay 5 --retry-all-errors https://sprayarchive.com/api/health

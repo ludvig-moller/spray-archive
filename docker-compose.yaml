@@ -16,6 +16,7 @@ services:
       retries: 10
   
   backend:
+    image: ghcr.io/ludvig-moller/spray-archive-backend:${IMAGE_TAG:-latest}
     build: ./backend
     restart: unless-stopped
     environment:
@@ -26,6 +27,7 @@ services:
         condition: service_healthy
   
   frontend:
+    image: ghcr.io/ludvig-moller/spray-archive-frontend:${IMAGE_TAG:-latest}
     build: ./frontend
     restart: unless-stopped
     environment:

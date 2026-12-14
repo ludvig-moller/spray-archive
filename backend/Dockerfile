@@ -8,6 +8,7 @@ COPY SprayArchive.Api/ SprayArchive.Api/
 RUN dotnet publish SprayArchive.Api/SprayArchive.Api.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+LABEL org.opencontainers.image.source=https://github.com/ludvig-moller/spray-archive
 WORKDIR /app
 COPY --from=build /app .
 
