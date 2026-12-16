@@ -5,3 +5,10 @@
     @apply outline-3 outline-offset-2;
   }
 }
+
+/* Overlap map tiles by 1px so no gaps show between them when the display is scaled */
+.leaflet-container .leaflet-tile {
+  width: 257px !important;
+  height: 257px !important;
+  mix-blend-mode: normal !important;
+}

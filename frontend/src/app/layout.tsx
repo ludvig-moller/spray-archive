@@ -3,7 +3,7 @@ import Header from "./components/layout/Header";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Spray Archive", template: "%s | Spray Arhcive" },
+  title: { default: "Spray Archive", template: "%s | Spray Archive" },
   description: "A map-based archive of graffiti from around the world.",
 };
 
@@ -12,9 +12,9 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>
+      <body className="flex min-h-dvh flex-col">
         <Header />
-        <main id="main" tabIndex={-1}>
+        <main id="main" tabIndex={-1} className="relative flex-1">
           {children}
         </main>
       </body>
