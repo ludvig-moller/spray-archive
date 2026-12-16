@@ -38,14 +38,13 @@ services:
   nginx:
     image: nginx:1.30-alpine
     restart: unless-stopped
-    profiles: [prod]
     environment:
       DOMAIN: ${DOMAIN}
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/templates/prod:/etc/nginx/templates:ro
       - certbot-certs:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot:ro
     depends_on:
