@@ -7,6 +7,7 @@ import type {
   Map as LeafletMap,
 } from "leaflet";
 import { MapContainer, TileLayer } from "react-leaflet";
+import GraffitiMarkers from "./GraffitiMarkers";
 
 const START_CENTER: LatLngExpression = [25, 10];
 const START_ZOOM = 3;
@@ -40,6 +41,7 @@ export default function GraffitiMap() {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         maxZoom={19}
       />
+      <GraffitiMarkers />
     </MapContainer>
   );
 }
