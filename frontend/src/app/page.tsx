@@ -1,8 +1,12 @@
+import MapLoader from "./components/map/MapLoader";
+
 export default function MapPage() {
   return (
     <>
-      <h1 className="visually-hidden">Graffiti map</h1>
-      <p>Map goes here</p>
+      <h1 className="sr-only">Graffiti map</h1>
+      <div className="absolute inset-0">
+        <MapLoader />
+      </div>
     </>
   );
 }

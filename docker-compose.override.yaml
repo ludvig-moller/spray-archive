@@ -6,3 +6,9 @@ services:
     ports: ["8080:8080"]
   frontend:
     ports: ["3000:3000"]
+  nginx:
+    ports: !override ["80:80"]
+    volumes: !override
+      - ./nginx/templates/dev:/etc/nginx/templates:ro
+    depends_on: !override
+      - backend
