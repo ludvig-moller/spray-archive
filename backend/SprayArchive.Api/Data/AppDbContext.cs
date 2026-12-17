@@ -1,11 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SprayArchive.Api.Models;
 
 namespace SprayArchive.Api.Data;
 
-public class AppDbContext(IConfiguration configuration) : DbContext
+public class AppDbContext(IConfiguration configuration) : IdentityUserContext<User, Guid>
 {
-    public DbSet<User> Users => Set<User>();
     public DbSet<Graffiti> Graffiti => Set<Graffiti>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<Like> Likes => Set<Like>();
@@ -22,17 +23,30 @@ public class AppDbContext(IConfiguration configuration) : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
+
         modelBuilder.HasPostgresExtension("postgis");
 
         modelBuilder.Entity<User>(user =>
         {
-            user.Property(u => u.Username).HasMaxLength(50);
-            user.Property(u => u.Email).HasMaxLength(256);
+            user.ToTable("users");
+
+            user.Property(u => u.UserName).HasMaxLength(50).IsRequired();
+            user.Property(u => u.NormalizedUserName).HasMaxLength(50);
+            user.Property(u => u.Email).HasMaxLength(256).IsRequired();
             user.Property(u => u.CreatedAt).HasDefaultValueSql("now()");
 
-            user.HasIndex(u => u.Username).IsUnique();
-            user.HasIndex(u => u.Email).IsUnique();
+            user.HasIndex(u => u.NormalizedUserName)
+                .HasDatabaseName("ix_users_normalized_user_name")
+                .IsUnique();
+            user.HasIndex(u => u.NormalizedEmail)
+                .HasDatabaseName("ix_users_normalized_email")
+                .IsUnique();
         });
+
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("user_tokens");
 
         modelBuilder.Entity<Graffiti>(graffiti =>
         {

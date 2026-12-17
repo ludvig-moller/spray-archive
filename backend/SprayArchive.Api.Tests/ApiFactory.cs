@@ -12,6 +12,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", _database.GetConnectionString());
+        builder.UseSetting("Jwt:Key", "test-key-that-is-at-least-32-characters-long");
     }
 
     public async ValueTask InitializeAsync() => await _database.StartAsync();
