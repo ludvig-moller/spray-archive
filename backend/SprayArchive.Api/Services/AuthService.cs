@@ -5,7 +5,10 @@ using SprayArchive.Api.Models;
 
 namespace SprayArchive.Api.Services;
 
-public class AuthService(UserManager<User> userManager, ITokenService tokenService) : IAuthService
+public class AuthService(
+    UserManager<User> userManager,
+    SignInManager<User> signInManager,
+    ITokenService tokenService) : IAuthService
 {
     private AuthSession CreateSession(User user) => new(ToDto(user), tokenService.CreateToken(user));
 
@@ -26,6 +29,12 @@ public class AuthService(UserManager<User> userManager, ITokenService tokenServi
         return new FieldError(field, error.Description);
     }
 
+    public async Task<CurrentUserDto?> GetCurrentUserAsync(ClaimsPrincipal principal)
+    {
+        var user = await userManager.GetUserAsync(principal);
+        return user == null ? null : ToDto(user);
+    }
+
     public async Task<RegisterResult> RegisterAsync(RegisterRequest request)
     {
         var user = new User { UserName = request.Username, Email = request.Email };
@@ -37,9 +46,19 @@ public class AuthService(UserManager<User> userManager, ITokenService tokenServi
             : new RegisterResult(null, result.Errors.Select(ToFieldError).ToList());
     }
 
-    public async Task<CurrentUserDto?> GetCurrentUserAsync(ClaimsPrincipal principal)
+    public async Task<AuthSession?> LoginAsync(LoginRequest request)
     {
-        var user = await userManager.GetUserAsync(principal);
-        return user == null ? null : ToDto(user);
+        var user = request.UsernameOrEmail.Contains('@')
+            ? await userManager.FindByEmailAsync(request.UsernameOrEmail)
+            : await userManager.FindByNameAsync(request.UsernameOrEmail);
+
+        if (user == null)
+        {
+            return null;
+        }
+
+        var result = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+
+        return result.Succeeded ? CreateSession(user) : null;
     }
 }

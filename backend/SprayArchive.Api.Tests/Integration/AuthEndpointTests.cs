@@ -22,6 +22,18 @@ public class AuthEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
             new RegisterRequest { Username = username, Email = email, Password = password },
             TestContext.Current.CancellationToken);
 
+    private static Task<HttpResponseMessage> LoginAsync(HttpClient client, string usernameOrEmail, string password) =>
+    client.PostAsJsonAsync(
+        "/api/auth/login",
+        new LoginRequest { UsernameOrEmail = usernameOrEmail, Password = password },
+        TestContext.Current.CancellationToken);
+
+    private static async Task<string?> ReadDetailAsync(HttpResponseMessage response)
+    {
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(TestContext.Current.CancellationToken);
+        return problem?.Detail;
+    }
+
     [Fact]
     public async Task Register_ValidRequest_LogsTheUserIn()
     {
@@ -76,5 +88,63 @@ public class AuthEndpointTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var response = await CreateClient().GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("login-user")]
+    [InlineData("LOGIN-user@test.com")]
+    public async Task Login_WithUsernameOrEmail_LogsTheUserIn(string usernameOrEmail)
+    {
+        await RegisterAsync(CreateClient(), "login-user", "login-user@test.com");
+        var client = CreateClient();
+
+        var response = await LoginAsync(client, usernameOrEmail, Password);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var user = await client.GetFromJsonAsync<CurrentUserDto>(
+            "/api/auth/me", TestContext.Current.CancellationToken);
+        Assert.Equal("login-user", user?.Username);
+    }
+
+    [Fact]
+    public async Task Login_WrongPasswordOrUnknownUser_ReturnsSameError()
+    {
+        await RegisterAsync(CreateClient(), "known-user", "known-user@test.com");
+
+        var wrongPassword = await LoginAsync(CreateClient(), "known-user", "Wrong-password1");
+        var unknownUser = await LoginAsync(CreateClient(), "unknown-user", Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, unknownUser.StatusCode);
+        Assert.False(wrongPassword.Headers.Contains("Set-Cookie"));
+        Assert.Equal(await ReadDetailAsync(wrongPassword), await ReadDetailAsync(unknownUser));
+    }
+
+    [Fact]
+    public async Task Login_AfterFiveFailedAttempts_RejectsCorrectPassword()
+    {
+        await RegisterAsync(CreateClient(), "locked-user", "locked-user@test.com");
+
+        for (var i = 0; i < 5; i++)
+        {
+            await LoginAsync(CreateClient(), "locked-user", "Wrong-password1");
+        }
+
+        var response = await LoginAsync(CreateClient(), "locked-user", Password);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Logout_LoggedInUser_RemovesCookie()
+    {
+        var client = CreateClient();
+        await RegisterAsync(client, "logout-user", "logout-user@test.com");
+
+        var response = await client.PostAsync("/api/auth/logout", null, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var me = await client.GetAsync("/api/auth/me", TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, me.StatusCode);
     }
 }

@@ -12,5 +12,6 @@ public record FieldError(string Field, string Message);
 public interface IAuthService
 {
     Task<RegisterResult> RegisterAsync(RegisterRequest request);
+    Task<AuthSession?> LoginAsync(LoginRequest request);
     Task<CurrentUserDto?> GetCurrentUserAsync(ClaimsPrincipal principal);
 }
