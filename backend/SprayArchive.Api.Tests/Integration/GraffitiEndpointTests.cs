@@ -90,7 +90,7 @@ public class GraffitiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         var user = new User
         {
-            Username = $"user-{Guid.NewGuid():N}",
+            UserName = $"user-{Guid.NewGuid():N}",
             Email = $"{Guid.NewGuid():N}@test.com",
             PasswordHash = "not-a-real-hash",
         };
