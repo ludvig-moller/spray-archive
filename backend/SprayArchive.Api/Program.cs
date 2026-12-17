@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using SprayArchive.Api.Data;
@@ -49,9 +50,12 @@ public class Program
 
         builder.Services.AddSingleton<ITokenService, TokenService>();
 
+        builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IGraffitiService, GraffitiService>();
 
-        builder.Services.AddControllers();
+        builder.Services.AddControllers(options =>
+            options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));
+
         builder.Services.AddOpenApi();
         builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
