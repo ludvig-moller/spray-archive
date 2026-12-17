@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
 using SprayArchive.Api.Data;
 using SprayArchive.Api.Models;
 using SprayArchive.Api.Services;
@@ -27,9 +29,25 @@ public class Program
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = false;
+
+                options.ClaimsIdentity.UserIdClaimType = JwtRegisteredClaimNames.Sub;
+                options.ClaimsIdentity.UserNameClaimType = JwtRegisteredClaimNames.Name;
             })
             .AddEntityFrameworkStores<AppDbContext>()
             .AddSignInManager();
+
+        builder.Services
+            .AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        builder.Services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer();
+        builder.Services.ConfigureOptions<ConfigureJwtBearerOptions>();
+
+        builder.Services.AddSingleton<ITokenService, TokenService>();
 
         builder.Services.AddScoped<IGraffitiService, GraffitiService>();
 
@@ -61,6 +79,7 @@ public class Program
                 options.SwaggerEndpoint("/openapi/v1.json", "Spray Archive API"));
         }
 
+        app.UseAuthentication();
         app.UseAuthorization();
 
         app.MapControllers();
