@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../auth/AuthProvider";
 import { useState } from "react";
 import NavLink from "./NavLink";
-import Button from "../ui/Button";
 import { logout } from "@/app/lib/auth";
 
 export default function AuthNav() {
@@ -51,9 +50,13 @@ export default function AuthNav() {
           {error}
         </p>
       )}
-      <Button variant="secondary" onClick={handleLogout}>
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="cursor-pointer hover:underline"
+      >
         Log out
-      </Button>
+      </button>
     </li>
   );
 }
