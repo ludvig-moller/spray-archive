@@ -32,7 +32,7 @@ export async function getCurrentUser(
   return response.json();
 }
 
-async function sumbitAuthForm(
+async function submitAuthForm(
   url: string,
   details: LoginDetails | RegisterDetails,
 ): Promise<AuthResult> {
@@ -60,11 +60,11 @@ async function sumbitAuthForm(
 }
 
 export function login(details: LoginDetails): Promise<AuthResult> {
-  return sumbitAuthForm("/api/auth/login", details);
+  return submitAuthForm("/api/auth/login", details);
 }
 
 export function register(details: RegisterDetails): Promise<AuthResult> {
-  return sumbitAuthForm("/api/auth/register", details);
+  return submitAuthForm("/api/auth/register", details);
 }
 
 export async function logout(): Promise<void> {
