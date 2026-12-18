@@ -18,7 +18,7 @@ export default function Button({
   return (
     <button
       type={type}
-      className={`disabled-cursor-not-allowed rounded px-4 py-2 font-medium disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`rounded px-4 py-2 font-medium disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   );

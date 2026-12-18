@@ -12,3 +12,7 @@
   height: 257px !important;
   mix-blend-mode: normal !important;
 }
+
+input::-ms-reveal {
+  display: none;
+}
