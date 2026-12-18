@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Header from "./components/layout/Header";
 import "./globals.css";
+import AuthProvider from "./components/auth/AuthProvider";
 
 export const metadata: Metadata = {
   title: { default: "Spray Archive", template: "%s | Spray Archive" },
@@ -13,10 +14,12 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="flex min-h-dvh flex-col">
-        <Header />
-        <main id="main" tabIndex={-1} className="relative flex-1">
-          {children}
-        </main>
+        <AuthProvider>
+          <Header />
+          <main id="main" tabIndex={-1} className="relative flex-1">
+            {children}
+          </main>
+        </AuthProvider>
       </body>
     </html>
   );
