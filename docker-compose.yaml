@@ -22,7 +22,10 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
       ConnectionStrings__Default: "Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Uploads__Path: /uploads
       Jwt__Key: ${JWT_KEY}
+    volumes:
+      - uploads-data:/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +48,7 @@ services:
       - "80:80"
       - "443:443"
     volumes:
+      - uploads-data:/var/www/uploads:ro
       - ./nginx/templates/prod:/etc/nginx/templates:ro
       - certbot-certs:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot:ro
@@ -73,5 +77,6 @@ services:
 
 volumes:
   postgres-data:
+  uploads-data:
   certbot-certs:
   certbot-webroot:

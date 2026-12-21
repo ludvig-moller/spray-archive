@@ -12,6 +12,8 @@ LABEL org.opencontainers.image.source=https://github.com/ludvig-moller/spray-arc
 WORKDIR /app
 COPY --from=build /app .
 
+RUN mkdir /uploads && chown $APP_UID /uploads
+
 USER $APP_UID
 
 EXPOSE 8080

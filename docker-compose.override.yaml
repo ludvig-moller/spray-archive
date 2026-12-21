@@ -9,6 +9,7 @@ services:
   nginx:
     ports: !override ["80:80"]
     volumes: !override
+      - uploads-data:/var/www/uploads:ro
       - ./nginx/templates/dev:/etc/nginx/templates:ro
     depends_on: !override
       - backend
