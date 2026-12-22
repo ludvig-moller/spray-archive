@@ -48,7 +48,15 @@ public class Program
             .AddJwtBearer();
         builder.Services.ConfigureOptions<ConfigureJwtBearerOptions>();
 
+        builder.Services
+            .AddOptions<UploadsOptions>()
+            .BindConfiguration(UploadsOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         builder.Services.AddSingleton<ITokenService, TokenService>();
+        builder.Services.AddSingleton<IImageProcessor, ImageProcessor>();
+        builder.Services.AddSingleton<IImageStorage, LocalImageStorage>();
 
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IGraffitiService, GraffitiService>();

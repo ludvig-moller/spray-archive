@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Uploaded images
+SprayArchive.Api/uploads/
+
 # User-specific files
 *.rsuser
 *.suo
