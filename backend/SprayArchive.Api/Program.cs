@@ -1,6 +1,8 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -48,7 +50,15 @@ public class Program
             .AddJwtBearer();
         builder.Services.ConfigureOptions<ConfigureJwtBearerOptions>();
 
+        builder.Services
+            .AddOptions<UploadsOptions>()
+            .BindConfiguration(UploadsOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
         builder.Services.AddSingleton<ITokenService, TokenService>();
+        builder.Services.AddSingleton<IImageProcessor, ImageProcessor>();
+        builder.Services.AddSingleton<IImageStorage, LocalImageStorage>();
 
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IGraffitiService, GraffitiService>();
@@ -75,6 +85,12 @@ public class Program
         }
 
         app.UseForwardedHeaders();
+
+        app.UseRequestLocalization(new RequestLocalizationOptions
+        {
+            DefaultRequestCulture = new RequestCulture(CultureInfo.InvariantCulture),
+            RequestCultureProviders = [],
+        });
 
         if (app.Environment.IsDevelopment())
         {

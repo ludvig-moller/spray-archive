@@ -38,14 +38,14 @@ public class GraffitiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactor
     }
 
     [Fact]
-    public async Task GetInBounds_WithTag_ReturnsOnlyMatchingTag()
+    public async Task GetInBounds_WithTag_ReturnsMatchingTagRegardlessOfCase()
     {
         var ids = await SeedAsync(
             (30.5, 30.5, "DYRE"),
             (30.6, 30.6, "OTHER"),
             (30.7, 30.7, null));
 
-        var response = await GetAsync("/api/graffiti?bounds=30,30,31,31&tag=DYRE");
+        var response = await GetAsync("/api/graffiti?bounds=30,30,31,31&tag=dyre");
 
         var marker = Assert.Single(response.Items);
         Assert.Equal(ids[0], marker.Id);
