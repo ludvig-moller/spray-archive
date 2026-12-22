@@ -3,10 +3,14 @@ using NetTopologySuite;
 using NetTopologySuite.Geometries;
 using SprayArchive.Api.Data;
 using SprayArchive.Api.Dtos;
+using SprayArchive.Api.Models;
 
 namespace SprayArchive.Api.Services;
 
-public class GraffitiService(AppDbContext db) : IGraffitiService
+public class GraffitiService(
+    AppDbContext db,
+    IImageProcessor imageProcessor,
+    IImageStorage imageStorage) : IGraffitiService
 {
     private static readonly GeometryFactory _geometryFactory =
         NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
@@ -30,4 +34,59 @@ public class GraffitiService(AppDbContext db) : IGraffitiService
 
         return new GraffitiMapResponse(items);
     }
+
+    public async Task<CreateGraffitiResult> CreateAsync(
+        CreateGraffitiRequest request, CurrentUserDto user, CancellationToken cancellationToken)
+    {
+        if (request.PhotographedAt > DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1))
+        {
+            return new CreateGraffitiResult(
+                null, [new FieldError("photographedAt", "The date can't be in the future.")]);
+        }
+
+        await using var photo = request.Photo!.OpenReadStream();
+        var image = await imageProcessor.ProcessAsync(photo, cancellationToken);
+        if (image.Jpeg == null)
+        {
+            return new CreateGraffitiResult(null, [new FieldError("photo", image.Error!)]);
+        }
+
+        var graffiti = new Graffiti
+        {
+            UserId = user.Id,
+            ImageUrl = await imageStorage.SaveAsync(image.Jpeg),
+            Tag = TrimToNull(request.Tag),
+            Description = TrimToNull(request.Description),
+            Location = _geometryFactory.CreatePoint(
+                new Coordinate(request.Longitude!.Value, request.Latitude!.Value)),
+            PhotographedAt = request.PhotographedAt,
+        };
+
+        try
+        {
+            db.Graffiti.Add(graffiti);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            imageStorage.Delete(graffiti.ImageUrl);
+            throw;
+        }
+
+        return new CreateGraffitiResult(ToDto(graffiti, user.Username), []);
+    }
+
+    private static string? TrimToNull(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static GraffitiDto ToDto(Graffiti graffiti, string username) => new(
+        graffiti.Id,
+        graffiti.ImageUrl,
+        graffiti.Location.Y,
+        graffiti.Location.X,
+        graffiti.Tag,
+        graffiti.Description,
+        graffiti.PhotographedAt,
+        graffiti.CreatedAt,
+        username);
 }

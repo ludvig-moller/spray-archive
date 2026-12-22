@@ -7,8 +7,6 @@ public record AuthSession(CurrentUserDto User, AccessToken Token);
 
 public record RegisterResult(AuthSession? Session, IReadOnlyList<FieldError> Errors);
 
-public record FieldError(string Field, string Message);
-
 public interface IAuthService
 {
     Task<RegisterResult> RegisterAsync(RegisterRequest request);
