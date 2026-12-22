@@ -79,7 +79,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var (client, username) = await CreateLoggedInClientAsync();
         var fields = RequiredFields("40.25", "50.75");
-        fields["tag"] = " DYRE ";
+        fields["tag"] = " Dyre ";
         fields["description"] = "Behind the station";
         fields["photographedAt"] = "2026-05-17";
 

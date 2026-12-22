@@ -23,9 +23,10 @@ public class GraffitiService(
 
         var query = db.Graffiti.Where(g => g.Location.Intersects(envelope));
 
-        if (!string.IsNullOrWhiteSpace(tag))
+        var normalizedTag = NormalizeTag(tag);
+        if (normalizedTag != null)
         {
-            query = query.Where(g => g.Tag == tag);
+            query = query.Where(g => g.Tag == normalizedTag);
         }
 
         var items = await query
@@ -55,7 +56,7 @@ public class GraffitiService(
         {
             UserId = user.Id,
             ImageUrl = await imageStorage.SaveAsync(image.Jpeg),
-            Tag = TrimToNull(request.Tag),
+            Tag = NormalizeTag(request.Tag),
             Description = TrimToNull(request.Description),
             Location = _geometryFactory.CreatePoint(
                 new Coordinate(request.Longitude!.Value, request.Latitude!.Value)),
@@ -75,6 +76,8 @@ public class GraffitiService(
 
         return new CreateGraffitiResult(ToDto(graffiti, user.Username), []);
     }
+
+    private static string? NormalizeTag(string? tag) => TrimToNull(tag)?.ToUpperInvariant();
 
     private static string? TrimToNull(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
