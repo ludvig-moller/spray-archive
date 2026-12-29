@@ -36,6 +36,21 @@ public class GraffitiService(
         return new GraffitiMapResponse(items);
     }
 
+    public Task<GraffitiDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Graffiti
+            .Where(g => g.Id == id)
+            .Select(g => new GraffitiDto(
+                g.Id,
+                g.ImageUrl,
+                g.Location.Y,
+                g.Location.X,
+                g.Tag,
+                g.Description,
+                g.PhotographedAt,
+                g.CreatedAt,
+                g.User.UserName!))
+            .SingleOrDefaultAsync(cancellationToken);
+
     public async Task<CreateGraffitiResult> CreateAsync(
         CreateGraffitiRequest request, CurrentUserDto user, CancellationToken cancellationToken)
     {

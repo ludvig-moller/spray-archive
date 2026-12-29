@@ -21,6 +21,15 @@ public class GraffitiController(IGraffitiService graffitiService, IAuthService a
         return Ok(response);
     }
 
+    [HttpGet("{id:guid}")]
+    [ProducesResponseType<GraffitiDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GraffitiDto>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var graffiti = await graffitiService.GetByIdAsync(id, cancellationToken);
+        return graffiti == null ? NotFound() : Ok(graffiti);
+    }
+
     [Authorize]
     [HttpPost]
     [Consumes("multipart/form-data")]

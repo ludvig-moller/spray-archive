@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createGraffiti, getGraffitiInView } from "./graffiti";
+import { createGraffiti, getGraffitiById, getGraffitiInView } from "./graffiti";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -97,5 +97,66 @@ describe("createGraffiti", () => {
     stubFetch(new Response(null, { status: 500 }));
 
     await expect(createGraffiti(new FormData())).rejects.toThrow("500");
+  });
+});
+
+describe("getGraffitiById", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("asks the backend at API_URL for the graffiti", async () => {
+    vi.stubEnv("API_URL", "http://backend:8080");
+    const graffiti = { id: "abc", tag: "DYRE" };
+    const fetchMock = vi.fn().mockResolvedValue(Response.json(graffiti));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await getGraffitiById("abc");
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://backend:8080/api/graffiti/abc",
+    );
+    expect(result).toEqual(graffiti);
+  });
+
+  it("falls back to the published dev port without API_URL", async () => {
+    vi.stubEnv("API_URL", undefined);
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getGraffitiById("abc");
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "http://localhost:8080/api/graffiti/abc",
+    );
+  });
+
+  it("escapes the id so it stays one path segment", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getGraffitiById("../auth/me");
+
+    expect(fetchMock.mock.calls[0][0]).toMatch(
+      /\/api\/graffiti\/..%2Fauth%2Fme$/,
+    );
+  });
+
+  it("returns null when the graffiti doesn't exist", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 404 })),
+    );
+
+    expect(await getGraffitiById("abc")).toBeNull();
+  });
+
+  it("throws when the server fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(null, { status: 500 })),
+    );
+
+    await expect(getGraffitiById("abc")).rejects.toThrow("500");
   });
 });
