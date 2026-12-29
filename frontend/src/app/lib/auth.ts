@@ -1,9 +1,9 @@
+import type { FormErrors } from "./forms";
+
 export type User = {
   id: string;
   username: string;
 };
-
-export type FormErrors = Record<string, string[]>;
 
 export type AuthResult = { user: User } | { errors: FormErrors };
 
