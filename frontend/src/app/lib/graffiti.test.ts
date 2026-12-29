@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getGraffitiInView } from "./graffiti";
+import { createGraffiti, getGraffitiInView } from "./graffiti";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -44,5 +44,58 @@ describe("getGraffitiInView", () => {
     );
     expect(requestedBounds).toEqual(["98,-40,180,60", "-180,-40,-16,60"]);
     expect(result).toEqual([tokyo, { ...newYork, longitude: 286 }]);
+  });
+});
+
+describe("createGraffiti", () => {
+  function stubFetch(response: Response) {
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal("fetch", fetchMock);
+    return fetchMock;
+  }
+
+  it("posts the form data and returns the new graffiti", async () => {
+    const graffiti = { id: "abc", tag: "DYRE" };
+    const fetchMock = stubFetch(Response.json(graffiti, { status: 201 }));
+    const data = new FormData();
+    data.set("tag", "dyre");
+
+    const result = await createGraffiti(data);
+
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/graffiti");
+    expect(options.method).toBe("POST");
+    expect(options.body).toBe(data);
+    expect(options.headers).toBeUndefined();
+    expect(result).toEqual({ graffiti });
+  });
+
+  it("returns the errors for each field", async () => {
+    const errors = { photographedAt: ["The date can't be in the future."] };
+    stubFetch(Response.json({ errors }, { status: 400 }));
+
+    expect(await createGraffiti(new FormData())).toEqual({ errors });
+  });
+
+  it("says so when the user is no longer logged in", async () => {
+    stubFetch(new Response(null, { status: 401 }));
+
+    expect(await createGraffiti(new FormData())).toEqual({
+      errors: { "": ["You have been logged out. Log in again."] },
+    });
+  });
+
+  it("puts nginx's too-large answer on the photo field", async () => {
+    stubFetch(new Response("<html>413</html>", { status: 413 }));
+
+    expect(await createGraffiti(new FormData())).toEqual({
+      errors: { photo: ["The photo can't be larger than 10 MB."] },
+    });
+  });
+
+  it("throws when the server fails", async () => {
+    stubFetch(new Response(null, { status: 500 }));
+
+    await expect(createGraffiti(new FormData())).rejects.toThrow("500");
   });
 });

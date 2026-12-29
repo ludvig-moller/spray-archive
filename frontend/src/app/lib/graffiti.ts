@@ -1,9 +1,29 @@
+import type { FormErrors } from "./forms";
+
 export type GraffitiMarker = {
   id: string;
   latitude: number;
   longitude: number;
   tag: string | null;
 };
+
+export type Graffiti = {
+  id: string;
+  imageUrl: string;
+  latitude: number;
+  longitude: number;
+  tag: string | null;
+  description: string | null;
+  photographedAt: string | null;
+  createdAt: string;
+  username: string;
+};
+
+export type CreateGraffitiResult =
+  { graffiti: Graffiti } | { errors: FormErrors };
+
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+export const PHOTO_TOO_LARGE = "The photo can't be larger than 10 MB.";
 
 type GraffitiMapResponse = {
   items: GraffitiMarker[];
@@ -47,4 +67,29 @@ export async function getGraffitiInView(
     });
 
   return (await Promise.all(requests)).flat();
+}
+
+export async function createGraffiti(
+  data: FormData,
+): Promise<CreateGraffitiResult> {
+  const response = await fetch("/api/graffiti", { method: "POST", body: data });
+
+  if (response.ok) {
+    return { graffiti: await response.json() };
+  }
+
+  if (response.status === 400) {
+    const problem: { errors: FormErrors } = await response.json();
+    return { errors: problem.errors };
+  }
+
+  if (response.status === 401) {
+    return { errors: { "": ["You have been logged out. Log in again."] } };
+  }
+
+  if (response.status === 413) {
+    return { errors: { photo: [PHOTO_TOO_LARGE] } };
+  }
+
+  throw new Error(`Could not upload the graffiti (status ${response.status})`);
 }
