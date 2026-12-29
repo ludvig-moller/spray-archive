@@ -20,12 +20,16 @@ const LATITUDE_LIMITS: LatLngBoundsExpression = [
 
 type BaseMapProps = {
   label: string;
+  center?: LatLngExpression;
+  zoom?: number;
   className?: string;
   children?: ReactNode;
 };
 
 export default function BaseMap({
   label,
+  center = START_CENTER,
+  zoom = START_ZOOM,
   className = "",
   children,
 }: BaseMapProps) {
@@ -38,8 +42,8 @@ export default function BaseMap({
   return (
     <MapContainer
       ref={labelMap}
-      center={START_CENTER}
-      zoom={START_ZOOM}
+      center={center}
+      zoom={zoom}
       minZoom={MIN_ZOOM}
       maxBounds={LATITUDE_LIMITS}
       maxBoundsViscosity={1}

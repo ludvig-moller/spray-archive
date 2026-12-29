@@ -93,3 +93,19 @@ export async function createGraffiti(
 
   throw new Error(`Could not upload the graffiti (status ${response.status})`);
 }
+
+export async function getGraffitiById(id: string): Promise<Graffiti | null> {
+  const apiUrl = process.env.API_URL ?? "http://localhost:8080";
+  const response = await fetch(
+    `${apiUrl}/api/graffiti/${encodeURIComponent(id)}`,
+    { cache: "no-store" },
+  );
+
+  if (response.status === 404) return null;
+
+  if (!response.ok) {
+    throw new Error(`Could not load the graffiti (status ${response.status})`);
+  }
+
+  return response.json();
+}
