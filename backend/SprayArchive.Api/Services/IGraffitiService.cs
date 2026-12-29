@@ -7,6 +7,7 @@ public record CreateGraffitiResult(GraffitiDto? Graffiti, IReadOnlyList<FieldErr
 public interface IGraffitiService
 {
     Task<GraffitiMapResponse> GetInBoundsAsync(BoundingBox bounds, string? tag, CancellationToken cancellationToken);
+    Task<GraffitiDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<CreateGraffitiResult> CreateAsync(
         CreateGraffitiRequest request, CurrentUserDto user, CancellationToken cancellationToken);
 }
