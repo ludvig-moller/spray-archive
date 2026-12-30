@@ -14,7 +14,7 @@ public class GraffitiService(
 {
     private static readonly GeometryFactory _geometryFactory =
         NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
-    
+
     private const int WebMercator = 3857;
     private const double WorldSize = 40_075_016.68;
     private const double MaxMercatorLatitude = 85.05;
