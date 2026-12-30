@@ -11,11 +11,11 @@ vi.mock("@/app/lib/graffiti", () => ({ getGraffitiInView: vi.fn() }));
 
 const getGraffitiMock = vi.mocked(getGraffitiInView);
 
-function renderMarkers() {
+function renderMarkers(tag?: string) {
   const mapRef = createRef<LeafletMap>();
   render(
     <MapContainer ref={mapRef} center={[59.3, 18.1]} zoom={10}>
-      <GraffitiMarkers />
+      <GraffitiMarkers tag={tag} />
     </MapContainer>,
   );
   return mapRef;
@@ -45,6 +45,21 @@ describe("GraffitiMarkers", () => {
     );
   });
 
+  it("asks for the chosen tag", async () => {
+    getGraffitiMock.mockResolvedValue([
+      { id: "1", latitude: 59.3, longitude: 18.1, tag: "DYRE" },
+    ]);
+
+    renderMarkers("DYRE");
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "1 piece in this area",
+      ),
+    );
+    expect(getGraffitiMock.mock.calls[0][1]).toBe("DYRE");
+  });
+
   it("tells the user when the graffiti could not be loaded", async () => {
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
     getGraffitiMock.mockRejectedValue(new Error("No connection"));
@@ -61,7 +76,7 @@ describe("GraffitiMarkers", () => {
   it("cancels the old request and loads again when the map moves", async () => {
     getGraffitiMock.mockResolvedValue([]);
     const mapRef = renderMarkers();
-    const [firstBounds, firstSignal] = getGraffitiMock.mock.calls[0];
+    const [firstBounds, , firstSignal] = getGraffitiMock.mock.calls[0];
 
     act(() => {
       mapRef.current?.setView([40.7, -74], 10, { animate: false });

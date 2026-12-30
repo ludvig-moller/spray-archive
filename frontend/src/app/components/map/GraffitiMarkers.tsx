@@ -5,7 +5,11 @@ import { useMap, useMapEvents } from "react-leaflet";
 import { getGraffitiInView, type GraffitiMarker } from "@/app/lib/graffiti";
 import GraffitiPin from "./GraffitiPin";
 
-export default function GraffitiMarkers() {
+type GraffitiMarkersProps = {
+  tag?: string;
+};
+
+export default function GraffitiMarkers({ tag }: GraffitiMarkersProps) {
   const map = useMap();
   const [bounds, setBounds] = useState(() => map.getBounds().toBBoxString());
   const [graffiti, setGraffiti] = useState<GraffitiMarker[]>([]);
@@ -18,7 +22,7 @@ export default function GraffitiMarkers() {
   useEffect(() => {
     const controller = new AbortController();
 
-    getGraffitiInView(bounds, controller.signal)
+    getGraffitiInView(bounds, tag, controller.signal)
       .then((items) => {
         setGraffiti(items);
         const count = new Set(items.map((item) => item.id)).size;
@@ -32,7 +36,7 @@ export default function GraffitiMarkers() {
       });
 
     return () => controller.abort();
-  }, [bounds]);
+  }, [bounds, tag]);
 
   return (
     <>
@@ -41,7 +45,7 @@ export default function GraffitiMarkers() {
       ))}
       <p
         role="status"
-        className="pointer-events-none absolute top-3 right-3 z-1000 rounded bg-white px-3 py-1 text-sm shadow"
+        className="pointer-events-none absolute bottom-6 left-3 z-1000 rounded bg-white px-3 py-1 text-sm shadow"
       >
         {status}
       </p>

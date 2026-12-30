@@ -46,6 +46,17 @@ describe("GraffitiDetails", () => {
     );
   });
 
+  it("links the tag to the filtered map", () => {
+    render(<GraffitiDetails graffiti={{ ...graffiti, tag: "A&B #1" }} />);
+
+    const link = screen.getByRole("link", {
+      name: "A&B #1 (show on the map)",
+    });
+    const url = new URL(link.getAttribute("href")!, "http://localhost");
+    expect(url.pathname).toBe("/");
+    expect(url.searchParams.get("tag")).toBe("A&B #1");
+  });
+
   it("says when the artist and date are unknown and skips an empty description", () => {
     render(
       <GraffitiDetails
@@ -65,6 +76,9 @@ describe("GraffitiDetails", () => {
       screen.getByRole("img", { name: "Photo of graffiti by unknown artist" }),
     ).toBeInTheDocument();
     expect(valueOf("Tag")).toHaveTextContent("Unknown");
+    expect(
+      screen.queryByRole("link", { name: /show on the map/ }),
+    ).not.toBeInTheDocument();
     expect(valueOf("Date photographed")).toHaveTextContent("Unknown");
     expect(screen.queryByText("Description")).not.toBeInTheDocument();
   });
