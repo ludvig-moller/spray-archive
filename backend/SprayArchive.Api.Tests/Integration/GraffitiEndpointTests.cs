@@ -52,6 +52,89 @@ public class GraffitiEndpointTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal("DYRE", marker.Tag);
     }
 
+    [Fact]
+    public async Task GetInBounds_WithoutZoom_DoesNotGroup()
+    {
+        await SeedAsync((40.5, 40.5, null), (40.5, 40.5, null));
+
+        var response = await GetAsync("/api/graffiti?bounds=40,40,41,41");
+
+        Assert.Equal(2, response.Items.Count);
+        Assert.Empty(response.Clusters);
+    }
+
+    [Fact]
+    public async Task GetInBounds_ZoomedOut_GroupsGraffitiThatAreClose()
+    {
+        // At zoom 3 a cell is 11.25 degrees wide, e.g. longitude 45 to 56.25
+        var ids = await SeedAsync(
+            (50, 50, "DYRE"),
+            (51, 51, "OTHER"),
+            (65, 50, "ALONE"));
+
+        var response = await GetAsync("/api/graffiti?bounds=46,49,70,55&zoom=3");
+
+        var cluster = Assert.Single(response.Clusters);
+        Assert.Equal(2, cluster.Count);
+        Assert.Equal(50.5, cluster.Latitude, precision: 6);
+        Assert.Equal(50.5, cluster.Longitude, precision: 6);
+        Assert.Equal(new GraffitiMarkerDto(ids[2], 50, 65, "ALONE"), Assert.Single(response.Items));
+    }
+
+    [Fact]
+    public async Task GetInBounds_ZoomedIn_KeepsTheSameGraffitiSeparate()
+    {
+        var ids = await SeedAsync((-50, 50, null), (-51, 51, null));
+
+        var response = await GetAsync("/api/graffiti?bounds=-55,49,-46,55&zoom=10");
+
+        Assert.Equal(ids.Order(), response.Items.Select(i => i.Id).Order());
+        Assert.Empty(response.Clusters);
+    }
+
+    [Fact]
+    public async Task GetInBounds_WithTagAndZoom_GroupsOnlyMatchingTag()
+    {
+        await SeedAsync(
+            (-80, -20, "DYRE"),
+            (-79.5, -20.5, "OTHER"),
+            (-79, -21, "DYRE"));
+
+        var response = await GetAsync("/api/graffiti?bounds=-85,-25,-75,-15&zoom=3&tag=dyre");
+
+        Assert.Equal(2, Assert.Single(response.Clusters).Count);
+        Assert.Empty(response.Items);
+    }
+
+    [Fact]
+    public async Task GetInBounds_WithZoomAndGraffitiAtThePole_SkipsThePole()
+    {
+        var ids = await SeedAsync((100, 50, null), (100, 90, null));
+
+        var response = await GetAsync("/api/graffiti?bounds=95,40,110,90&zoom=3");
+
+        Assert.Equal(ids[0], Assert.Single(response.Items).Id);
+        Assert.Empty(response.Clusters);
+    }
+
+    [Theory]
+    [InlineData("-1")]
+    [InlineData("23")]
+    [InlineData("abc")]
+    public async Task GetInBounds_InvalidZoom_ReturnsBadRequest(string zoom)
+    {
+        var client = factory.CreateClient();
+
+        var response = await client.GetAsync(
+            $"/api/graffiti?bounds=10,10,11,11&zoom={zoom}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>(
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(problem);
+        Assert.Contains("zoom", problem.Errors.Keys);
+    }
+
     [Theory]
     [InlineData("/api/graffiti")]
     [InlineData("/api/graffiti?bounds=abc")]
