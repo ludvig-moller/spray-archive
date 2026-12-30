@@ -7,6 +7,10 @@ const GraffitiMap = dynamic(() => import("./GraffitiMap"), {
   loading: () => <p className="p-4">Loading map...</p>,
 });
 
-export default function MapLoader() {
-  return <GraffitiMap />;
+type MapLoaderProps = {
+  tag?: string;
+};
+
+export default function MapLoader({ tag }: MapLoaderProps) {
+  return <GraffitiMap tag={tag} />;
 }

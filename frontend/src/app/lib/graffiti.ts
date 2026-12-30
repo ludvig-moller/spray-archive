@@ -31,9 +31,12 @@ type GraffitiMapResponse = {
 
 async function getGraffitiInBounds(
   bounds: string,
+  tag: string | undefined,
   signal?: AbortSignal,
 ): Promise<GraffitiMarker[]> {
   const params = new URLSearchParams({ bounds });
+  if (tag) params.set("tag", tag);
+
   const response = await fetch(`/api/graffiti?${params}`, { signal });
 
   if (!response.ok) {
@@ -46,6 +49,7 @@ async function getGraffitiInBounds(
 
 export async function getGraffitiInView(
   bounds: string,
+  tag?: string,
   signal?: AbortSignal,
 ): Promise<GraffitiMarker[]> {
   const [west, south, east, north] = bounds.split(",").map(Number);
@@ -59,7 +63,7 @@ export async function getGraffitiInView(
     .filter((part) => part.west < part.east)
     .map(async (part) => {
       const partBounds = [part.west, south, part.east, north].join(",");
-      const items = await getGraffitiInBounds(partBounds, signal);
+      const items = await getGraffitiInBounds(partBounds, tag, signal);
       return items.map((item) => ({
         ...item,
         longitude: item.longitude + part.offset,

@@ -16,7 +16,22 @@ describe("getGraffitiInView", () => {
     const url = new URL(fetchMock.mock.calls[0][0], "http://localhost");
     expect(url.pathname).toBe("/api/graffiti");
     expect(url.searchParams.get("bounds")).toBe("10,50,20,60");
+    expect(url.searchParams.has("tag")).toBe(false);
     expect(result).toEqual(items);
+  });
+
+  it("sends the tag with every request, escaped", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async () => Response.json({ items: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getGraffitiInView("98,-40,344,60", "A&B #1");
+
+    const requestedTags = fetchMock.mock.calls.map(([url]) =>
+      new URL(url, "http://localhost").searchParams.get("tag"),
+    );
+    expect(requestedTags).toEqual(["A&B #1", "A&B #1"]);
   });
 
   it("throws when the API answers with an error", async () => {
