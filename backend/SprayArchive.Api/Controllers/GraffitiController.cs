@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SprayArchive.Api.Dtos;
 using SprayArchive.Api.Services;
@@ -15,9 +16,10 @@ public class GraffitiController(IGraffitiService graffitiService, IAuthService a
     public async Task<ActionResult<GraffitiMapResponse>> GetInBounds(
         [FromQuery] BoundingBox bounds,
         [FromQuery] string? tag,
+        [FromQuery, Range(0, 22)] int? zoom,
         CancellationToken cancellationToken)
     {
-        var response = await graffitiService.GetInBoundsAsync(bounds, tag, cancellationToken);
+        var response = await graffitiService.GetInBoundsAsync(bounds, tag, zoom, cancellationToken);
         return Ok(response);
     }
 

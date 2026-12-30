@@ -15,8 +15,14 @@ public class GraffitiService(
     private static readonly GeometryFactory _geometryFactory =
         NtsGeometryServices.Instance.CreateGeometryFactory(srid: 4326);
 
+    private const int WebMercator = 3857;
+    private const double WorldSize = 40_075_016.68;
+    private const double MaxMercatorLatitude = 85.05;
+
+    private const int CellsPerTile = 4;
+
     public async Task<GraffitiMapResponse> GetInBoundsAsync(
-        BoundingBox bounds, string? tag, CancellationToken cancellationToken)
+        BoundingBox bounds, string? tag, int? zoom, CancellationToken cancellationToken)
     {
         var envelope = _geometryFactory.ToGeometry(
             new Envelope(bounds.West, bounds.East, bounds.South, bounds.North));
@@ -29,11 +35,57 @@ public class GraffitiService(
             query = query.Where(g => g.Tag == normalizedTag);
         }
 
+        return zoom == null
+            ? await GetSeparateAsync(query, cancellationToken)
+            : await GetGroupedAsync(query, zoom.Value, cancellationToken);
+    }
+
+    private static async Task<GraffitiMapResponse> GetSeparateAsync(
+        IQueryable<Graffiti> query, CancellationToken cancellationToken)
+    {
         var items = await query
             .Select(g => new GraffitiMarkerDto(g.Id, g.Location.Y, g.Location.X, g.Tag))
             .ToListAsync(cancellationToken);
 
-        return new GraffitiMapResponse(items);
+        return new GraffitiMapResponse(items, []);
+    }
+
+    private static async Task<GraffitiMapResponse> GetGroupedAsync(
+        IQueryable<Graffiti> query, int zoom, CancellationToken cancellationToken)
+    {
+        var cellSize = WorldSize / (CellsPerTile * Math.Pow(2, zoom));
+
+        var cells = await query
+            .Where(g => g.Location.Y >= -MaxMercatorLatitude && g.Location.Y <= MaxMercatorLatitude)
+            .Select(g => new
+            {
+                g.Id,
+                g.Tag,
+                g.Location,
+                OnMap = EF.Functions.Transform(g.Location, WebMercator),
+            })
+            .GroupBy(g => new
+            {
+                Column = Math.Floor(g.OnMap.X / cellSize),
+                Row = Math.Floor(g.OnMap.Y / cellSize),
+            })
+            .Select(cell => new
+            {
+                Count = cell.Count(),
+                Latitude = cell.Average(g => g.Location.Y),
+                Longitude = cell.Average(g => g.Location.X),
+                Id = cell.Min(g => g.Id.ToString()),
+                Tag = cell.Min(g => g.Tag),
+            })
+            .ToListAsync(cancellationToken);
+
+        return new GraffitiMapResponse(
+            cells.Where(c => c.Count == 1)
+                .Select(c => new GraffitiMarkerDto(Guid.Parse(c.Id!), c.Latitude, c.Longitude, c.Tag))
+                .ToList(),
+            cells.Where(c => c.Count > 1)
+                .Select(c => new GraffitiClusterDto(c.Latitude, c.Longitude, c.Count))
+                .ToList());
     }
 
     public Task<GraffitiDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
