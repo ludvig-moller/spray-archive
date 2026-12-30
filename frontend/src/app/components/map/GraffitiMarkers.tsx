@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useMap, useMapEvents } from "react-leaflet";
-import { getGraffitiInView, type GraffitiMarker } from "@/app/lib/graffiti";
+import { getGraffitiInView, type GraffitiInView } from "@/app/lib/graffiti";
+import GraffitiCluster from "./GraffitiCluster";
 import GraffitiPin from "./GraffitiPin";
 
 type GraffitiMarkersProps = {
@@ -12,20 +13,26 @@ type GraffitiMarkersProps = {
 export default function GraffitiMarkers({ tag }: GraffitiMarkersProps) {
   const map = useMap();
   const [bounds, setBounds] = useState(() => map.getBounds().toBBoxString());
-  const [graffiti, setGraffiti] = useState<GraffitiMarker[]>([]);
+  const [zoom, setZoom] = useState(() => map.getZoom());
+  const [graffiti, setGraffiti] = useState<GraffitiInView | null>(null);
   const [status, setStatus] = useState("Loading graffiti...");
 
   useMapEvents({
-    moveend: () => setBounds(map.getBounds().toBBoxString()),
+    moveend: () => {
+      setBounds(map.getBounds().toBBoxString());
+      setZoom(map.getZoom());
+    },
   });
 
   useEffect(() => {
     const controller = new AbortController();
 
-    getGraffitiInView(bounds, tag, controller.signal)
-      .then((items) => {
-        setGraffiti(items);
-        const count = new Set(items.map((item) => item.id)).size;
+    const groupingZoom = zoom < map.getMaxZoom() ? zoom : undefined;
+
+    getGraffitiInView(bounds, tag, groupingZoom, controller.signal)
+      .then((result) => {
+        setGraffiti(result);
+        const { count } = result;
         const noun = count === 1 ? "piece" : "pieces";
         setStatus(`${count || "No"} ${noun} in this area`);
       })
@@ -36,12 +43,18 @@ export default function GraffitiMarkers({ tag }: GraffitiMarkersProps) {
       });
 
     return () => controller.abort();
-  }, [bounds, tag]);
+  }, [map, bounds, zoom, tag]);
 
   return (
     <>
-      {graffiti.map((item) => (
+      {graffiti?.items.map((item) => (
         <GraffitiPin key={`${item.id}:${item.longitude}`} graffiti={item} />
+      ))}
+      {graffiti?.clusters.map((cluster) => (
+        <GraffitiCluster
+          key={`${cluster.latitude}:${cluster.longitude}:${cluster.count}`}
+          cluster={cluster}
+        />
       ))}
       <p
         role="status"

@@ -8,7 +8,10 @@ afterEach(() => {
 describe("getGraffitiInView", () => {
   it("asks for the bounds and returns the graffiti", async () => {
     const items = [{ id: "1", latitude: 59.3, longitude: 18.1, tag: "DYRE" }];
-    const fetchMock = vi.fn().mockResolvedValue(Response.json({ items }));
+    const clusters = [{ latitude: 55, longitude: 12, count: 3 }];
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ items, clusters }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await getGraffitiInView("10,50,20,60");
@@ -17,21 +20,26 @@ describe("getGraffitiInView", () => {
     expect(url.pathname).toBe("/api/graffiti");
     expect(url.searchParams.get("bounds")).toBe("10,50,20,60");
     expect(url.searchParams.has("tag")).toBe(false);
-    expect(result).toEqual(items);
+    expect(url.searchParams.has("zoom")).toBe(false);
+    expect(result).toEqual({ items, clusters, count: 4 });
   });
 
-  it("sends the tag with every request, escaped", async () => {
+  it("sends the tag and zoom with every request, escaped", async () => {
     const fetchMock = vi
       .fn()
-      .mockImplementation(async () => Response.json({ items: [] }));
+      .mockImplementation(async () =>
+        Response.json({ items: [], clusters: [] }),
+      );
     vi.stubGlobal("fetch", fetchMock);
 
-    await getGraffitiInView("98,-40,344,60", "A&B #1");
+    await getGraffitiInView("98,-40,344,60", "A&B #1", 3);
 
-    const requestedTags = fetchMock.mock.calls.map(([url]) =>
-      new URL(url, "http://localhost").searchParams.get("tag"),
-    );
-    expect(requestedTags).toEqual(["A&B #1", "A&B #1"]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    for (const [url] of fetchMock.mock.calls) {
+      const { searchParams } = new URL(url, "http://localhost");
+      expect(searchParams.get("tag")).toBe("A&B #1");
+      expect(searchParams.get("zoom")).toBe("3");
+    }
   });
 
   it("throws when the API answers with an error", async () => {
@@ -45,11 +53,11 @@ describe("getGraffitiInView", () => {
 
   it("splits the view at the date line and moves the pins to match", async () => {
     const tokyo = { id: "1", latitude: 35.7, longitude: 139.7, tag: null };
-    const newYork = { id: "2", latitude: 40.7, longitude: -74, tag: null };
+    const newYork = { latitude: 40.7, longitude: -74, count: 2 };
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(Response.json({ items: [tokyo] }))
-      .mockResolvedValueOnce(Response.json({ items: [newYork] }));
+      .mockResolvedValueOnce(Response.json({ items: [tokyo], clusters: [] }))
+      .mockResolvedValueOnce(Response.json({ items: [], clusters: [newYork] }));
     vi.stubGlobal("fetch", fetchMock);
 
     const result = await getGraffitiInView("98,-40,344,60");
@@ -58,7 +66,30 @@ describe("getGraffitiInView", () => {
       new URL(url, "http://localhost").searchParams.get("bounds"),
     );
     expect(requestedBounds).toEqual(["98,-40,180,60", "-180,-40,-16,60"]);
-    expect(result).toEqual([tokyo, { ...newYork, longitude: 286 }]);
+    expect(result).toEqual({
+      items: [tokyo],
+      clusters: [{ ...newYork, longitude: 286 }],
+      count: 3,
+    });
+  });
+
+  it("counts each piece once when the world is shown more than once", async () => {
+    const tokyo = { id: "1", latitude: 35.7, longitude: 139.7, tag: null };
+    const paris = { latitude: 48.9, longitude: 2.4, count: 2 };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json({ items: [tokyo], clusters: [paris] }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await getGraffitiInView("-230,-40,250,60");
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(result.items.map((item) => item.longitude)).toEqual([
+      139.7 - 360,
+      139.7,
+    ]);
+    expect(result.clusters).toEqual([paris]);
+    expect(result.count).toBe(3);
   });
 });
 
