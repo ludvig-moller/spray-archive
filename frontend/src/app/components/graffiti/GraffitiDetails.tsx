@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatDate } from "@/app/lib/dates";
 import type { Graffiti } from "@/app/lib/graffiti";
 import GraffitiLocationMapLoader from "./GraffitiLocationMapLoader";
@@ -27,7 +28,18 @@ export default function GraffitiDetails({ graffiti }: GraffitiDetailsProps) {
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
         <dt className="font-medium">Tag</dt>
-        <dd>{graffiti.tag ?? "Unknown"}</dd>
+        <dd>
+          {graffiti.tag ? (
+            <Link
+              href={`/?${new URLSearchParams({ tag: graffiti.tag })}`}
+              className="underline"
+            >
+              {graffiti.tag} <span className="sr-only">(show on the map)</span>
+            </Link>
+          ) : (
+            "Unknown"
+          )}
+        </dd>
 
         <dt className="font-medium">Date photographed</dt>
         <dd>
