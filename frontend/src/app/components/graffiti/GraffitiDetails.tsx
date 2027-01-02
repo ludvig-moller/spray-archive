@@ -1,7 +1,9 @@
+import { Download } from "lucide-react";
 import Link from "next/link";
 import type { Comment } from "@/app/lib/comments";
 import { formatDate } from "@/app/lib/dates";
 import type { Graffiti } from "@/app/lib/graffiti";
+import { buttonClasses } from "../ui/Button";
 import Comments from "./Comments";
 import GraffitiLocationMapLoader from "./GraffitiLocationMapLoader";
 import LikeButton from "./LikeButton";
@@ -12,6 +14,15 @@ function artistName(graffiti: Pick<Graffiti, "tag">) {
 
 export function graffitiTitle(graffiti: Pick<Graffiti, "tag">) {
   return `Graffiti by ${artistName(graffiti)}`;
+}
+
+function photoFileName(graffiti: Pick<Graffiti, "tag">) {
+  const name = graffitiTitle(graffiti)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+    .replace(/^-|-$/g, "");
+
+  return `${name}.jpg`;
 }
 
 type GraffitiDetailsProps = {
@@ -33,7 +44,20 @@ export default function GraffitiDetails({
         className="max-h-[70vh] w-full rounded bg-neutral-100 object-contain"
       />
 
-      <LikeButton graffitiId={graffiti.id} initialCount={graffiti.likeCount} />
+      <div className="flex flex-wrap items-center gap-3">
+        <LikeButton
+          graffitiId={graffiti.id}
+          initialCount={graffiti.likeCount}
+        />
+        <a
+          href={graffiti.imageUrl}
+          download={photoFileName(graffiti)}
+          className={`${buttonClasses("secondary")} inline-flex items-center gap-2`}
+        >
+          <Download aria-hidden="true" size={20} />
+          Download photo
+        </a>
+      </div>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
         <dt className="font-medium">Tag</dt>
