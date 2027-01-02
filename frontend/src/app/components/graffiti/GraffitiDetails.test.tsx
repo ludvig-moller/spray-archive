@@ -24,10 +24,22 @@ const graffiti: Graffiti = {
   likeCount: 3,
 };
 
+const comments = [
+  {
+    id: "c1",
+    content: "Great colours!",
+    createdAt: "2026-12-30T10:00:00Z",
+    username: "mille",
+  },
+];
+
 function renderDetails(changes: Partial<Graffiti> = {}) {
   render(
     <AuthProvider>
-      <GraffitiDetails graffiti={{ ...graffiti, ...changes }} />
+      <GraffitiDetails
+        graffiti={{ ...graffiti, ...changes }}
+        comments={comments}
+      />
     </AuthProvider>,
   );
 }
@@ -67,6 +79,12 @@ describe("GraffitiDetails", () => {
     renderDetails();
 
     expect(screen.getByRole("button", { name: /3 likes/ })).toBeInTheDocument();
+  });
+
+  it("shows the comments", () => {
+    renderDetails();
+
+    expect(screen.getByText("Great colours!")).toBeInTheDocument();
   });
 
   it("links the tag to the filtered map", () => {

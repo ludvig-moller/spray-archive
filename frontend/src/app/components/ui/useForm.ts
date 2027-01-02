@@ -15,7 +15,7 @@ function findEmptyFields(form: HTMLFormElement): FormErrors {
 
 type UseFormOptions<T> = {
   send: (data: FormData) => Promise<T | { errors: FormErrors }>;
-  onSuccess: (result: T) => void;
+  onSuccess: (result: T, form: HTMLFormElement) => void;
   validate?: (form: HTMLFormElement) => FormErrors;
 };
 
@@ -50,7 +50,7 @@ export function useForm<T extends object>({
       if ("errors" in result) {
         setErrors(result.errors);
       } else {
-        onSuccess(result);
+        onSuccess(result, form);
       }
     } catch (error) {
       console.error(error);

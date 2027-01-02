@@ -1,6 +1,8 @@
 import Link from "next/link";
+import type { Comment } from "@/app/lib/comments";
 import { formatDate } from "@/app/lib/dates";
 import type { Graffiti } from "@/app/lib/graffiti";
+import Comments from "./Comments";
 import GraffitiLocationMapLoader from "./GraffitiLocationMapLoader";
 import LikeButton from "./LikeButton";
 
@@ -14,9 +16,13 @@ export function graffitiTitle(graffiti: Pick<Graffiti, "tag">) {
 
 type GraffitiDetailsProps = {
   graffiti: Graffiti;
+  comments: Comment[];
 };
 
-export default function GraffitiDetails({ graffiti }: GraffitiDetailsProps) {
+export default function GraffitiDetails({
+  graffiti,
+  comments,
+}: GraffitiDetailsProps) {
   return (
     <article className="mx-auto max-w-3xl space-y-6 px-4 py-12">
       <h1 className="text-2xl font-bold">{graffitiTitle(graffiti)}</h1>
@@ -73,6 +79,8 @@ export default function GraffitiDetails({ graffiti }: GraffitiDetailsProps) {
           longitude={graffiti.longitude}
         />
       </section>
+
+      <Comments graffitiId={graffiti.id} initialComments={comments} />
     </article>
   );
 }

@@ -1,3 +1,4 @@
+import { serverApiUrl } from "./api";
 import type { FormErrors } from "./forms";
 
 export type GraffitiMarker = {
@@ -141,9 +142,8 @@ export async function createGraffiti(
 }
 
 export async function getGraffitiById(id: string): Promise<Graffiti | null> {
-  const apiUrl = process.env.API_URL ?? "http://localhost:8080";
   const response = await fetch(
-    `${apiUrl}/api/graffiti/${encodeURIComponent(id)}`,
+    serverApiUrl(`/api/graffiti/${encodeURIComponent(id)}`),
     { cache: "no-store" },
   );
 

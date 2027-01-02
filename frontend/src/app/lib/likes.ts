@@ -21,7 +21,6 @@ async function requestLike(
   return response.json();
 }
 
-/** Returns null when the user is no longer logged in. */
 export function getLike(
   graffitiId: string,
   signal?: AbortSignal,
@@ -29,7 +28,6 @@ export function getLike(
   return requestLike(graffitiId, { signal });
 }
 
-/** Returns null when the user is no longer logged in. */
 export function setLike(
   graffitiId: string,
   liked: boolean,
