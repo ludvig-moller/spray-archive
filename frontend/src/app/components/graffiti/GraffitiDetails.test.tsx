@@ -81,6 +81,26 @@ describe("GraffitiDetails", () => {
     expect(screen.getByRole("button", { name: /3 likes/ })).toBeInTheDocument();
   });
 
+  it("links to the photo as a download", () => {
+    renderDetails();
+
+    const link = screen.getByRole("link", { name: "Download photo" });
+    expect(link).toHaveAttribute("href", "/uploads/abc.jpg");
+    expect(link).toHaveAttribute("download", "graffiti-by-dyre.jpg");
+  });
+
+  it.each([
+    ["A/B #1", "graffiti-by-a-b-1.jpg"],
+    ["ÅKE!", "graffiti-by-åke.jpg"],
+    [null, "graffiti-by-unknown-artist.jpg"],
+  ])("names the download for the tag %s", (tag, fileName) => {
+    renderDetails({ tag });
+
+    expect(
+      screen.getByRole("link", { name: "Download photo" }),
+    ).toHaveAttribute("download", fileName);
+  });
+
   it("shows the comments", () => {
     renderDetails();
 
