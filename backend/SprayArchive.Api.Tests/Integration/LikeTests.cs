@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NetTopologySuite.Geometries;
@@ -13,25 +12,6 @@ namespace SprayArchive.Api.Tests.Integration;
 
 public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private HttpClient CreateClient() => factory.CreateClient(new WebApplicationFactoryClientOptions
-    {
-        BaseAddress = new Uri("https://localhost"),
-    });
-
-    private async Task<(HttpClient Client, string Username)> CreateLoggedInClientAsync()
-    {
-        var client = CreateClient();
-        var username = $"user-{Guid.NewGuid():N}";
-
-        var response = await client.PostAsJsonAsync(
-            "/api/auth/register",
-            new RegisterRequest { Username = username, Email = $"{username}@test.com", Password = "Correct-horse1" },
-            TestContext.Current.CancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        return (client, username);
-    }
-
     private async Task<Guid> SeedGraffitiAsync()
     {
         using var scope = factory.Services.CreateScope();
@@ -68,7 +48,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Like_NotLikedBefore_SavesLike()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         Assert.Equal(new LikeDto(false, 0), await ReadLikeAsync(await SendAsync(client, "GET", graffitiId)));
 
         var like = await ReadLikeAsync(await SendAsync(client, "PUT", graffitiId));
@@ -81,7 +61,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Like_AlreadyLiked_CountsOnce()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         await ReadLikeAsync(await SendAsync(client, "PUT", graffitiId));
 
         var like = await ReadLikeAsync(await SendAsync(client, "PUT", graffitiId));
@@ -93,7 +73,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Like_SeveralAtTheSameTime_CountsOnce()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
 
         var responses = await Task.WhenAll(
             Enumerable.Range(0, 10).Select(_ => SendAsync(client, "PUT", graffitiId)));
@@ -108,7 +88,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Unlike_Liked_RemovesLike()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         await ReadLikeAsync(await SendAsync(client, "PUT", graffitiId));
 
         var like = await ReadLikeAsync(await SendAsync(client, "DELETE", graffitiId));
@@ -121,7 +101,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Unlike_NotLiked_ChangesNothing()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
 
         var like = await ReadLikeAsync(await SendAsync(client, "DELETE", graffitiId));
 
@@ -132,8 +112,8 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Like_TwoUsers_KeepsTheirLikesApart()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (first, _) = await CreateLoggedInClientAsync();
-        var (second, _) = await CreateLoggedInClientAsync();
+        var (first, _) = await factory.CreateLoggedInClientAsync();
+        var (second, _) = await factory.CreateLoggedInClientAsync();
 
         await ReadLikeAsync(await SendAsync(first, "PUT", graffitiId));
         Assert.Equal(new LikeDto(false, 1), await ReadLikeAsync(await SendAsync(second, "GET", graffitiId)));
@@ -150,7 +130,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("DELETE")]
     public async Task AnyMethod_UnknownGraffiti_ReturnsNotFound(string method)
     {
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
 
         var response = await SendAsync(client, method, Guid.NewGuid());
 
@@ -167,7 +147,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var graffitiId = await SeedGraffitiAsync();
 
-        var response = await SendAsync(CreateClient(), method, graffitiId);
+        var response = await SendAsync(factory.CreateHttpsClient(), method, graffitiId);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -176,7 +156,7 @@ public class LikeTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Like_DeletedUser_ReturnsUnauthorized()
     {
         var graffitiId = await SeedGraffitiAsync();
-        var (client, username) = await CreateLoggedInClientAsync();
+        var (client, username) = await factory.CreateLoggedInClientAsync();
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
