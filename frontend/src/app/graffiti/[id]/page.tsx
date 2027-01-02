@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import GraffitiDetails, {
   graffitiTitle,
 } from "@/app/components/graffiti/GraffitiDetails";
+import { getComments } from "@/app/lib/comments";
 import { getGraffitiById } from "@/app/lib/graffiti";
 
 type GraffitiPageProps = {
@@ -19,9 +20,13 @@ export async function generateMetadata({
 }
 
 export default async function GraffitiPage({ params }: GraffitiPageProps) {
-  const graffiti = await getGraffitiById((await params).id);
+  const { id } = await params;
+  const [graffiti, comments] = await Promise.all([
+    getGraffitiById(id),
+    getComments(id),
+  ]);
 
   if (!graffiti) notFound();
 
-  return <GraffitiDetails graffiti={graffiti} />;
+  return <GraffitiDetails graffiti={graffiti} comments={comments} />;
 }

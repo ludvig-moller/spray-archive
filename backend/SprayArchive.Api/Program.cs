@@ -63,6 +63,7 @@ public class Program
         builder.Services.AddScoped<IAuthService, AuthService>();
         builder.Services.AddScoped<IGraffitiService, GraffitiService>();
         builder.Services.AddScoped<ILikeService, LikeService>();
+        builder.Services.AddScoped<ICommentService, CommentService>();
 
         builder.Services.AddControllers(options =>
             options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()));

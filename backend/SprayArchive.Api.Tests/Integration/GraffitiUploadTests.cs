@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SprayArchive.Api.Data;
@@ -14,25 +13,6 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly byte[] _photo =
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestData", "photo.jpg"));
-
-    private HttpClient CreateClient() => factory.CreateClient(new WebApplicationFactoryClientOptions
-    {
-        BaseAddress = new Uri("https://localhost"),
-    });
-
-    private async Task<(HttpClient Client, string Username)> CreateLoggedInClientAsync()
-    {
-        var client = CreateClient();
-        var username = $"user-{Guid.NewGuid():N}";
-
-        var response = await client.PostAsJsonAsync(
-            "/api/auth/register",
-            new RegisterRequest { Username = username, Email = $"{username}@test.com", Password = "Correct-horse1" },
-            TestContext.Current.CancellationToken);
-        response.EnsureSuccessStatusCode();
-
-        return (client, username);
-    }
 
     private static Dictionary<string, string> RequiredFields(string latitude = "59.33", string longitude = "18.07") =>
         new() { ["latitude"] = latitude, ["longitude"] = longitude };
@@ -77,7 +57,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_AllFields_StoresGraffitiAndImage()
     {
-        var (client, username) = await CreateLoggedInClientAsync();
+        var (client, username) = await factory.CreateLoggedInClientAsync();
         var fields = RequiredFields("40.25", "50.75");
         fields["tag"] = " Dyre ";
         fields["description"] = "Behind the station";
@@ -104,7 +84,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_OnlyRequiredFields_LeavesTheRestEmpty()
     {
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         var fields = RequiredFields();
         fields["tag"] = "  ";
 
@@ -118,7 +98,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_WithoutCookie_ReturnsUnauthorized()
     {
-        var response = await UploadAsync(CreateClient(), RequiredFields(), _photo);
+        var response = await UploadAsync(factory.CreateHttpsClient(), RequiredFields(), _photo);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -126,7 +106,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_DeletedUser_ReturnsUnauthorized()
     {
-        var (client, username) = await CreateLoggedInClientAsync();
+        var (client, username) = await factory.CreateLoggedInClientAsync();
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -151,7 +131,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [InlineData("photographedAt", "2999-01-01")]
     public async Task Create_InvalidField_ReturnsErrorForField(string field, string? value)
     {
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         var filesBefore = CountFiles();
         var fields = RequiredFields();
         fields.Remove(field);
@@ -168,7 +148,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_TooLongDescription_ReturnsErrorForField()
     {
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         var filesBefore = CountFiles();
         var fields = RequiredFields();
         fields["description"] = new string('a', 1001);
@@ -181,7 +161,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_MissingOrInvalidPhoto_ReturnsErrorForPhoto()
     {
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         var filesBefore = CountFiles();
         byte[]?[] photos = [null, "not an image"u8.ToArray()];
 
@@ -196,7 +176,7 @@ public class GraffitiUploadTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Create_MachineUsesDecimalComma_StillParsesDecimalPoint()
     {
-        var (client, _) = await CreateLoggedInClientAsync();
+        var (client, _) = await factory.CreateLoggedInClientAsync();
         var originalCulture = CultureInfo.DefaultThreadCurrentCulture;
         CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("sv-SE");
 
