@@ -31,6 +31,7 @@ public class GraffitiByIdTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(new DateOnly(2026, 12, 1), graffiti.PhotographedAt);
         Assert.Equal(DateTimeKind.Utc, graffiti.CreatedAt.Kind);
         Assert.Equal(username, graffiti.Username);
+        Assert.Equal(1, graffiti.LikeCount);
     }
 
     [Theory]
@@ -77,6 +78,7 @@ public class GraffitiByIdTests(ApiFactory factory) : IClassFixture<ApiFactory>
             Description = "Under the bridge.",
             PhotographedAt = new DateOnly(2026, 12, 1),
             Location = new Point(18.07, 59.33) { SRID = 4326 },
+            Likes = [new Like { User = user }],
         };
 
         db.Graffiti.Add(graffiti);

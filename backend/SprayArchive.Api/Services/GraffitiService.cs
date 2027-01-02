@@ -100,7 +100,8 @@ public class GraffitiService(
                 g.Description,
                 g.PhotographedAt,
                 g.CreatedAt,
-                g.User.UserName!))
+                g.User.UserName!,
+                g.Likes.Count))
             .SingleOrDefaultAsync(cancellationToken);
 
     public async Task<CreateGraffitiResult> CreateAsync(
@@ -158,5 +159,6 @@ public class GraffitiService(
         graffiti.Description,
         graffiti.PhotographedAt,
         graffiti.CreatedAt,
-        username);
+        username,
+        LikeCount: 0);
 }
