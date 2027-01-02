@@ -1,8 +1,12 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getCurrentUser } from "@/app/lib/auth";
 import type { Graffiti } from "@/app/lib/graffiti";
+import AuthProvider from "../auth/AuthProvider";
 import GraffitiDetails from "./GraffitiDetails";
 
+vi.mock("@/app/lib/auth");
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("./GraffitiLocationMapLoader", async () => ({
   default: (await import("./GraffitiLocationMap")).default,
 }));
@@ -17,15 +21,28 @@ const graffiti: Graffiti = {
   photographedAt: "2026-12-01",
   createdAt: "2026-12-29T16:20:07Z",
   username: "dyre",
+  likeCount: 3,
 };
+
+function renderDetails(changes: Partial<Graffiti> = {}) {
+  render(
+    <AuthProvider>
+      <GraffitiDetails graffiti={{ ...graffiti, ...changes }} />
+    </AuthProvider>,
+  );
+}
 
 function valueOf(term: string) {
   return screen.getByText(term, { selector: "dt" }).nextElementSibling;
 }
 
+beforeEach(() => {
+  vi.mocked(getCurrentUser).mockReturnValue(new Promise(() => {}));
+});
+
 describe("GraffitiDetails", () => {
   it("names the artist in the heading and the photo's alt text", () => {
-    render(<GraffitiDetails graffiti={graffiti} />);
+    renderDetails();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Graffiti by DYRE" }),
@@ -36,7 +53,7 @@ describe("GraffitiDetails", () => {
   });
 
   it("shows the details", () => {
-    render(<GraffitiDetails graffiti={graffiti} />);
+    renderDetails();
 
     expect(valueOf("Tag")).toHaveTextContent("DYRE");
     expect(valueOf("Date photographed")).toHaveTextContent("1 December 2026");
@@ -46,8 +63,14 @@ describe("GraffitiDetails", () => {
     );
   });
 
+  it("shows the number of likes", () => {
+    renderDetails();
+
+    expect(screen.getByRole("button", { name: /3 likes/ })).toBeInTheDocument();
+  });
+
   it("links the tag to the filtered map", () => {
-    render(<GraffitiDetails graffiti={{ ...graffiti, tag: "A&B #1" }} />);
+    renderDetails({ tag: "A&B #1" });
 
     const link = screen.getByRole("link", {
       name: "A&B #1 (show on the map)",
@@ -58,16 +81,7 @@ describe("GraffitiDetails", () => {
   });
 
   it("says when the artist and date are unknown and skips an empty description", () => {
-    render(
-      <GraffitiDetails
-        graffiti={{
-          ...graffiti,
-          tag: null,
-          photographedAt: null,
-          description: null,
-        }}
-      />,
-    );
+    renderDetails({ tag: null, photographedAt: null, description: null });
 
     expect(
       screen.getByRole("heading", { name: "Graffiti by unknown artist" }),
@@ -84,7 +98,7 @@ describe("GraffitiDetails", () => {
   });
 
   it("shows the location on a map", () => {
-    render(<GraffitiDetails graffiti={graffiti} />);
+    renderDetails();
 
     expect(
       screen.getByRole("region", { name: "Graffiti location" }),
