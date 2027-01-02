@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDate } from "@/app/lib/dates";
 import type { Graffiti } from "@/app/lib/graffiti";
 import GraffitiLocationMapLoader from "./GraffitiLocationMapLoader";
+import LikeButton from "./LikeButton";
 
 function artistName(graffiti: Pick<Graffiti, "tag">) {
   return graffiti.tag ?? "unknown artist";
@@ -25,6 +26,8 @@ export default function GraffitiDetails({ graffiti }: GraffitiDetailsProps) {
         alt={`Photo of graffiti by ${artistName(graffiti)}`}
         className="max-h-[70vh] w-full rounded bg-neutral-100 object-contain"
       />
+
+      <LikeButton graffitiId={graffiti.id} initialCount={graffiti.likeCount} />
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
         <dt className="font-medium">Tag</dt>

@@ -29,6 +29,7 @@ export type Graffiti = {
   photographedAt: string | null;
   createdAt: string;
   username: string;
+  likeCount: number;
 };
 
 export type CreateGraffitiResult =

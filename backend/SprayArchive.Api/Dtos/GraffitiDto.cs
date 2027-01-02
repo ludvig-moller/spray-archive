@@ -9,4 +9,5 @@ public record GraffitiDto(
     string? Description,
     DateOnly? PhotographedAt,
     DateTime CreatedAt,
-    string Username);
+    string Username,
+    int LikeCount);
